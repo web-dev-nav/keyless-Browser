@@ -17,7 +17,8 @@
     "index.js",
     "index.d.ts",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "THIRD_PARTY.md"
   ],
   "scripts": {
     "test": "node --test test/session.test.js",
@@ -29,5 +30,11 @@
   },
   "devDependencies": {
     "typescript": "^5.9.0"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/web-dev-nav/keyless-Browser.git",
+    "directory": "js"
+  },
+  "homepage": "https://github.com/web-dev-nav/keyless-Browser"
 }

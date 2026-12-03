@@ -1,13 +1,32 @@
 name: SDK package artifacts (no publication)
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'js/**'
+      - 'engine/**'
+      - 'scripts/**'
+      - 'docs/**'
+      - 'tests/**'
+      - 'pyproject.toml'
+      - 'MANIFEST.in'
+      - 'LICENSE'
+      - 'THIRD_PARTY.md'
+      - 'README.md'
+      - 'SECURITY.md'
+      - '.github/workflows/packages.yml'
 permissions:
   contents: read
 jobs:
   packages:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -18,9 +37,38 @@ jobs:
       - run: python -m build --outdir dist
       - run: npm pack --pack-destination ../dist
         working-directory: js
-      - run: cd dist && sha256sum *.whl *.tar.gz *.tgz > SHA256SUMS
+      - name: Inspect archive contents and record source and hashes
+        run: python scripts/check_sdk_packages.py dist --commit "$GITHUB_SHA"
+      - name: Install wheel in a fresh environment and test its CLI
+        run: |
+          wheel="$(realpath dist/*.whl)"
+          python -m venv "$RUNNER_TEMP/keyless-wheel"
+          "$RUNNER_TEMP/keyless-wheel/bin/python" -m pip install "$wheel"
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/keyless-wheel/bin/python" -m pip check
+          "$RUNNER_TEMP/keyless-wheel/bin/keyless-browser" --version
+          "$RUNNER_TEMP/keyless-wheel/bin/keyless-browser" --help
+          "$RUNNER_TEMP/keyless-wheel/bin/python" -c 'from keyless_browser import session, async_session; assert callable(session) and callable(async_session)'
+      - name: Build and install from the source archive in a separate environment
+        run: |
+          source="$(realpath dist/*.tar.gz)"
+          python -m venv "$RUNNER_TEMP/keyless-sdist"
+          "$RUNNER_TEMP/keyless-sdist/bin/python" -m pip install "$source"
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/keyless-sdist/bin/python" -m pip check
+          "$RUNNER_TEMP/keyless-sdist/bin/keyless-browser" --version
+      - name: Install npm tarball outside checkout
+        run: |
+          package="$(realpath dist/*.tgz)"
+          mkdir -p "$RUNNER_TEMP/keyless-npm"
+          npm install --prefix "$RUNNER_TEMP/keyless-npm" --ignore-scripts --no-audit --no-fund "$package"
+          cd "$RUNNER_TEMP/keyless-npm"
+          node --input-type=module -e 'import {openSession, withSession, profileDirectory} from "keyless-browser"; if (![openSession, withSession, profileDirectory].every(x => typeof x === "function")) process.exit(1)'
+      - name: Verify checksums
+        run: cd dist && sha256sum *.whl *.tar.gz *.tgz build-manifest.json > SHA256SUMS && sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: keyless-sdk-packages
+          name: keyless-sdk-packages-${{ github.sha }}
           path: dist/
           if-no-files-found: error
+          retention-days: 30

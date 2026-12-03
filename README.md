@@ -51,6 +51,10 @@ access to fetch dependencies and Chromium; local browser operation does not
 need an external control service. Web navigation still needs access to the
 requested site.
 
+## Install from a development package
+
+The automated [SDK package workflow](https://github.com/web-dev-nav/keyless-Browser/actions/workflows/packages.yml) builds and clean-install checks Python wheels, source archives and npm tarballs. See [installation and checksum verification](docs/install-packages.md). Development artifacts use standard Playwright-managed Chromium; they are not custom engine binaries.
+
 ## Python SDK
 
 ```python

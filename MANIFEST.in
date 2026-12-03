@@ -1,0 +1,7 @@
+include LICENSE THIRD_PARTY.md README.md SECURITY.md
+recursive-include docs *.md
+recursive-include engine *.patch *.txt series strict-series
+recursive-include scripts *.py *.sh
+recursive-include tests *.py
+global-exclude *.py[cod]
+global-exclude .env

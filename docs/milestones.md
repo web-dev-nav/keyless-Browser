@@ -6,16 +6,16 @@ are produced and verified. No API or license key is needed for local operation.
 
 | Milestone | Implementation | Remaining verification |
 | --- | --- | --- |
-| Python SDK and CLI | Implemented | CI for new changes |
-| JavaScript / TypeScript SDK | ESM wrapper and declarations | Cross-platform CI and npm package review (test discovery fix committed) |
+| Python SDK and CLI | Implemented | v0.4 CI passed; recheck after changes |
+| JavaScript / TypeScript SDK | ESM wrapper and declarations | v0.4 CI passed on all three OSs; archive installation review |
 | Desktop profile manager | Local Tkinter GUI and listing command | Interactive smoke test on target desktops |
-| Docker | Non-root image and build check | Re-run build check after libatomic dependency fix; actual sandboxed runtime on target host |
-| SDK privacy controls | Optional capability restrictions in Python and JavaScript | Verify new cross-platform tests |
+| Docker | Non-root image and build check | v0.4 image build passed; actual sandboxed runtime on target host |
+| SDK privacy controls | Optional capability restrictions in Python and JavaScript | v0.4 SDK tests passed on all three OSs |
 | Native engine privacy defaults | Three independent source patches and exact-tag preflight | Full compilation and native settings/network verification |
 | Linux custom Chromium | Source recipe, manual runner, native acceptance and evidence workflow | Provision runner, compile and pass runtime checks |
 | REA developer audit | Pinned optional static SDK audit; first run passed | Optional static native metadata inspection after compilation |
 | Windows / macOS custom Chromium | Manual build instructions below | Compile, validate, sign and package on target OS |
-| SDK distribution | Manual wheel, sdist and npm tarball artifact workflow | Run checks, review dependencies, decide publication |
+| SDK distribution | Automatic wheel, sdist and npm tarball workflow with checksums and clean-install checks | Verify package workflow, review dependencies, decide publication |
 | Native binary distribution | Release gates below | Runtime bundle, notices, checksums, security maintenance |
 
 ## Local desktop profile manager
@@ -69,7 +69,9 @@ See the Linux engine guide for actual acceptance tests.
 6. Publish only reviewed packages and maintain a Chromium security update plan.
    Do not ship stale builds merely because they compile.
 
-The manual **SDK package artifacts** GitHub Actions workflow builds Python and
-Node packages and checksums, without publishing to package registries or creating
-a GitHub release. No native binary is included. Native builds and public package
+The **SDK package artifacts** GitHub Actions workflow runs for relevant pushes
+on main and manual dispatch. It builds Python and Node packages, checks archive
+contents, installs the artifacts outside the checkout, and creates checksums.
+See [development package installation](install-packages.md). It does not publish
+to package registries or create a GitHub release. No native binary is included. Native builds and public package
 publication require separate acceptance.
