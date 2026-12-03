@@ -1,0 +1,46 @@
+name: SDKs, Docker and upstream patch checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  javascript:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: js
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - if: runner.os == 'Linux'
+        run: npx playwright-core install --with-deps chromium
+      - if: runner.os != 'Linux'
+        run: npm run install-browser
+      - if: runner.os == 'Linux'
+        run: npm test
+        env:
+          KEYLESS_TEST_NO_SANDBOX: '1'
+      - if: runner.os != 'Linux'
+        run: npm test
+      - run: npm run typecheck
+      - run: npm pack --dry-run
+  upstream:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/check_upstream.py
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t keyless-browser:ci .
+      - run: docker run --rm keyless-browser:ci --version
+      - run: docker run --rm --entrypoint id keyless-browser:ci -u | grep -x 10001

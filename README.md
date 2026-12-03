@@ -1,4 +1,4 @@
-# Keyless Browser (v0.2.0-dev)
+# Keyless Browser (v0.3.0-dev)
 
 A local-first Chromium browser distribution in development, with an MIT-licensed
 Python SDK built on Playwright. No service registration, API keys, license tokens, or
@@ -138,7 +138,7 @@ python -m pytest -q
 
 Tests use synthetic content and a loopback HTTP server to verify rendering, screenshots, isolation,
 persistence, concurrency, profile validation, and CLI operation. CI is
-configured for Windows, Linux and macOS; the hosted jobs have not been run yet.
+configured for Windows, Linux and macOS; verify the latest run in Actions.
 For a trusted, isolated CI environment that cannot enable the Chromium
 sandbox, set `KEYLESS_TEST_NO_SANDBOX=1` only for these local fixtures. To test
 with a compatible system Chromium, set `KEYLESS_TEST_EXECUTABLE` to its path.
@@ -146,13 +146,19 @@ Never disable the sandbox for untrusted browsing. Set `KEYLESS_TEST_OFFLINE=1`
 only in environments that prohibit loopback HTTP navigation; the two HTTP
 integration tests will be skipped, not counted as passing.
 
+## JavaScript, Docker and profiles
+
+- [JavaScript / TypeScript SDK](js/README.md)
+- [Desktop profile manager, Docker, native builds and release gates](docs/milestones.md)
+
 ## Roadmap
 
 - v0.1: local Python SDK, profiles, diagnostics, CLI, and test suite.
 - v0.2 development: native privacy-default patches and pinned Linux build recipe.
 - Next: compile and verify the actual engine on a suitable Linux machine.
-- Later: JavaScript/TypeScript SDK, non-root Docker deployment, cross-platform
-  engine builds and a local profile manager UI.
+- v0.3 development: JavaScript/TypeScript SDK, non-root Docker recipe, local
+  profile manager, upstream patch preflight and SDK package artifact workflow.
+- Remaining: native Linux/Windows/macOS builds, runtime tests and reviewed binary distribution.
 
 Before publishing, verify package/project-name availability, run CI on all
 supported operating systems, review dependencies and license notices, and

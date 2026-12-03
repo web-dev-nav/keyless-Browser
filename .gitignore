@@ -8,3 +8,5 @@ dist/
 *.png
 .env
 profiles/
+node_modules/
+*.tgz

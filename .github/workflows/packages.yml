@@ -1,0 +1,26 @@
+name: SDK package artifacts (no publication)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install build
+      - run: python -m build --outdir dist
+      - run: npm pack --pack-destination ../dist
+        working-directory: js
+      - run: cd dist && sha256sum *.whl *.tar.gz *.tgz > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: keyless-sdk-packages
+          path: dist/
+          if-no-files-found: error
