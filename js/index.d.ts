@@ -1,6 +1,9 @@
 import type { BrowserContext } from 'playwright-core';
 
+export type PrivacyMode = 'standard' | 'no-webgl' | 'restricted';
+
 export interface SessionOptions {
+  privacyMode?: PrivacyMode;
   profile?: string;
   profileRoot?: string;
   headless?: boolean;

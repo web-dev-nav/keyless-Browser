@@ -24,3 +24,19 @@ Profiles use the same default root and naming rules as the Python SDK. Treat pro
 as sensitive and never use the same profile concurrently across either SDK.
 The sandbox is enabled by default. `sandbox: false` is only for trusted isolated tests.
 Not published to npm. Install from source or an explicitly built package archive.
+
+### Privacy modes
+
+`privacyMode: 'standard'` preserves default behavior. `'no-webgl'` disables WebGL.
+`'restricted'` also disables page JavaScript, blocks new service worker registrations
+and declines saving downloads. These are capability restrictions, not spoofing or
+anonymity. Existing profile data is not cleared. Prefer dedicated fresh profiles.
+
+```js
+await withSession({ privacyMode: 'restricted' }, async context => {
+  const page = await context.newPage();
+  await page.setContent('<h1>Static content</h1>');
+});
+```
+
+See [privacy controls](../docs/privacy.md).

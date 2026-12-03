@@ -10,7 +10,8 @@ are produced and verified. No API or license key is needed for local operation.
 | JavaScript / TypeScript SDK | ESM wrapper and declarations | Cross-platform CI and npm package review (test discovery fix committed) |
 | Desktop profile manager | Local Tkinter GUI and listing command | Interactive smoke test on target desktops |
 | Docker | Non-root image and build check | Re-run build check after libatomic dependency fix; actual sandboxed runtime on target host |
-| Native engine privacy defaults | Two independent source patches and exact-tag preflight | Full compilation and native settings/network verification |
+| SDK privacy controls | Optional capability restrictions in Python and JavaScript | Verify new cross-platform tests |
+| Native engine privacy defaults | Three independent source patches and exact-tag preflight | Full compilation and native settings/network verification |
 | Linux custom Chromium | Source recipe, manual runner, native acceptance and evidence workflow | Provision runner, compile and pass runtime checks |
 | REA developer audit | Pinned optional static SDK audit; first run passed | Optional static native metadata inspection after compilation |
 | Windows / macOS custom Chromium | Manual build instructions below | Compile, validate, sign and package on target OS |
@@ -57,7 +58,7 @@ See the Linux engine guide for actual acceptance tests.
 
 ## Before distributing a native binary
 
-1. Verify exact source pin and both patch contexts with `python scripts/check_upstream.py`.
+1. Verify exact source pin and all patch contexts with `python scripts/check_upstream.py`.
 2. Compile on a disposable, adequately provisioned runner; do not run public PR
    code on a privileged self-hosted machine.
 3. Verify sandboxed launch, fresh-profile privacy defaults, expected HTTP

@@ -141,3 +141,27 @@ def test_cli_capture(options, local_url, tmp_path):
         args += ["--no-sandbox"]
     assert main(args) == 0
     assert path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+
+@pytest.mark.parametrize("mode,expected", [("standard", "executed"), ("restricted", "blocked")])
+def test_privacy_mode_page_scripts(options, mode, expected):
+    with session(privacy_mode=mode, **options) as context:
+        page = context.new_page()
+        page.set_content("<p id='status'>blocked</p><script>document.getElementById('status').textContent='executed'</script>")
+        assert page.locator("#status").text_content() == expected
+
+
+def test_privacy_mode_blocks_webgl(options):
+    with session(privacy_mode="no-webgl", **options) as context:
+        page = context.new_page()
+        page.set_content("<canvas id='c'></canvas>")
+        assert page.evaluate("document.getElementById('c').getContext('webgl') === null")
+        assert page.evaluate("document.createElement('canvas').getContext('webgl2') === null")
+
+
+def test_async_restricted_mode(options):
+    async def check():
+        async with async_session(privacy_mode="restricted", **options) as context:
+            page = await context.new_page()
+            await page.set_content("<p id='status'>blocked</p><script>document.getElementById('status').textContent='executed'</script>")
+            assert await page.locator("#status").text_content() == "blocked"
+    asyncio.run(check())

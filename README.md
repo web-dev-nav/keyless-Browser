@@ -1,4 +1,4 @@
-# Keyless Browser (v0.3.0-dev)
+# Keyless Browser (v0.4.0-dev)
 
 A local-first Chromium browser distribution in development, with an MIT-licensed
 Python SDK built on Playwright. No service registration, API keys, license tokens, or
@@ -113,6 +113,23 @@ set `KEYLESS_CHROMIUM_EXECUTABLE` to its executable path. Invalid explicit paths
 without falling back to another engine. Use current, security-supported browsers;
 the upstream Playwright-managed build is recommended.
 
+## Optional privacy modes
+
+Both SDKs support three modes. Standard is unchanged. No-WebGL disables WebGL;
+restricted also disables page JavaScript, blocks new service worker registration,
+and declines saving downloads. These controls reduce access to capabilities; they
+do not spoof a device or hide automation. Sites requiring scripts or graphics
+may not work. Existing profile data is not erased. Prefer fresh dedicated profiles.
+
+```python
+with session(privacy_mode="restricted") as browser:
+    page = browser.new_page()
+    page.set_content("<h1>Static page</h1>")
+```
+
+`keyless-browser doctor --privacy-mode no-webgl` checks launch and rendering.
+See [Privacy controls and limits](docs/privacy.md) for details.
+
 ## Architecture
 
 ```text
@@ -162,6 +179,7 @@ integration tests will be skipped, not counted as passing.
 - Next: compile and verify the actual engine on a suitable Linux machine.
 - v0.3 development: JavaScript/TypeScript SDK, non-root Docker recipe, local
   profile manager, upstream patch preflight and SDK package artifact workflow.
+- v0.4 development: optional SDK privacy modes and native search-suggestion default.
 - Remaining: native Linux/Windows/macOS builds, runtime tests and reviewed binary distribution.
 
 Before publishing, verify package/project-name availability, run CI on all

@@ -8,7 +8,8 @@ automation, emulate another device, circumvent CAPTCHAs, or promise anonymity.
 
 This source distribution contains original patch deltas and a Linux build recipe, not a
 compiled browser. The patches are based on upstream Chromium main source and have
-passed both synthetic patch fixtures and the exact-tag upstream preflight in CI.
+passed synthetic patch fixtures and exact-tag upstream preflight in CI for the previous series.
+The expanded series must pass the same checks.
 Full compilation and native runtime behavior must still be verified. The build
 fails without applying changes if patch contexts do not match. Do not publish binaries
 or claim engine support until a real build and runtime verification succeed.
@@ -53,8 +54,11 @@ python3 scripts/apply_engine_patches.py "$HOME/keyless-engine/src" --check
 some navigation. It does not prohibit all background network traffic, and users or
 policies may override the default. `0002` (optional strict mode) defaults HTTP referrer
 sending to false; sites that depend on referrers may fail, so this is not the standard
-build. Existing profiles may retain their stored settings. Neither change disables
-Chromium's sandbox or other security protections.
+build. Existing profiles may retain their stored settings. Patch `0003` defaults
+address-bar search suggestions to off in both build modes, reducing disclosure of
+partial input to search providers. Search still works; users or policies may override
+this preference. None of the patches disable Chromium's sandbox or other security protections.
+Use a fresh checkout when upgrading from an earlier partially applied patch series.
 
 ## Use and verify
 
@@ -69,7 +73,7 @@ python scripts/verify_native.py "$KEYLESS_CHROMIUM_EXECUTABLE" --output native-e
 
 Add `--strict-referrers` to the acceptance command for a strict-mode build. The test
 requires the native settings API to report a fresh profile's preload preference as
-Disabled and verifies the same-origin Referer header on a loopback-only site. It fails
+Disabled and search suggestions as false, and verifies the same-origin Referer header on a loopback-only site. It fails
 if the expected defaults are not observed. The evidence includes the executable hash
 and version; this is a planned acceptance test, not a completed native runtime test.
 

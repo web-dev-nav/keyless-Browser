@@ -13,6 +13,7 @@ spec.loader.exec_module(engine)
 
 PRELOAD = "chrome/browser/preloading/preloading_prefs.cc"
 REFERRERS = "chrome/browser/ui/prefs/prefs_tab_helper.cc"
+SUGGEST = "chrome/browser/profiles/profile.cc"
 
 
 @pytest.fixture
@@ -30,6 +31,13 @@ def checkout(tmp_path):
       prefs::kEnableReferrers,
       !base::FeatureList::IsEnabled(features::kNoReferrers));
   registry->RegisterBooleanPref(prefs::kEnableEncryptedMedia, true);
+"""), (SUGGEST, """// static
+void Profile::RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
+  registry->RegisterBooleanPref(
+      prefs::kSearchSuggestEnabled,
+      true,
+      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+#if BUILDFLAG(IS_ANDROID)
 """)):
         target = tmp_path / relative
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -45,6 +53,7 @@ def test_check_then_apply(checkout):
     assert p.read_text() == before
     assert engine.apply(checkout) == "Patch series applied."
     assert "NetworkPredictionOptions::kDisabled" in p.read_text()
+    assert "prefs::kSearchSuggestEnabled,\n      false," in (checkout / SUGGEST).read_text()
     assert engine.apply(checkout) == "Patch series already present."
     assert "kNoReferrers" in (checkout / REFERRERS).read_text()
 
@@ -87,3 +96,31 @@ def test_invalid_configured_executable_fails_closed(monkeypatch, tmp_path):
     monkeypatch.setenv("KEYLESS_CHROMIUM_EXECUTABLE", str(tmp_path / "missing"))
     with pytest.raises(FileNotFoundError):
         _options(None, None, True, None, True, (800, 600), None, None)
+
+def test_missing_search_suggestion_context_fails_atomically(checkout):
+    (checkout / SUGGEST).write_text("// mismatch\n")
+    before = (checkout / PRELOAD).read_text()
+    with pytest.raises(RuntimeError, match="no changes applied"):
+        engine.apply(checkout)
+    assert (checkout / PRELOAD).read_text() == before
+
+
+def test_privacy_mode_launch_configuration():
+    for mode in ("standard", "no-webgl", "restricted"):
+        _, launch, context = _options(None, None, True, None, True, (800, 600), None, None, mode)
+        assert launch["chromium_sandbox"] is True
+        if mode == "standard":
+            assert "args" not in launch
+            assert "java_script_enabled" not in context
+        else:
+            assert launch["args"] == ["--disable-webgl"]
+        if mode == "restricted":
+            assert context["java_script_enabled"] is False
+            assert context["service_workers"] == "block"
+            assert context["accept_downloads"] is False
+
+
+def test_bad_privacy_mode_does_not_create_profile(tmp_path):
+    with pytest.raises(ValueError, match="Unknown privacy mode"):
+        _options("qa", tmp_path, True, None, True, (800, 600), None, None, "invalid")
+    assert not (tmp_path / "qa").exists()

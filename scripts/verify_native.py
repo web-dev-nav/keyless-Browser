@@ -18,6 +18,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = (ROOT / "engine/chromium-version.txt").read_text().strip()
 PREF = "net.network_prediction_options"
+SUGGEST_PREF = "search.suggest_enabled"
 
 
 def sha256_file(path: Path) -> str:
@@ -80,21 +81,25 @@ def verify(executable: Path, strict: bool) -> dict:
                     page = context.pages[0] if context.pages else context.new_page()
                     page.goto("chrome://settings/", timeout=30_000)
                     page.wait_for_function("typeof chrome.settingsPrivate?.getPref === 'function'", timeout=15_000)
-                    pref = page.evaluate(
-                        """name => new Promise((resolve, reject) => {
-                          chrome.settingsPrivate.getPref(name, value => {
-                            if (!value) reject(new Error('Native preference unavailable'));
-                            else resolve(value);
-                          });
-                        })""",
-                        PREF,
-                    )
-                    evidence["preload_preference"] = pref.get("value")
-                    # Chromium's NetworkPredictionOptions::kDisabled is 2.
-                    if pref.get("value") != 2:
-                        raise AssertionError(f"Expected native disabled preload default (2), got {pref!r}")
-                    if pref.get("controlledBy") or pref.get("enforcement") == "ENFORCED":
-                        raise AssertionError("Preference is policy controlled; not a valid default test")
+                    for name, expected, evidence_key in (
+                        (PREF, 2, "preload_preference"),
+                        (SUGGEST_PREF, False, "search_suggestions"),
+                    ):
+                        pref = page.evaluate(
+                            """name => new Promise((resolve, reject) => {
+                              chrome.settingsPrivate.getPref(name, value => {
+                                if (!value) reject(new Error('Native preference unavailable'));
+                                else resolve(value);
+                              });
+                            })""",
+                            name,
+                        )
+                        value = pref.get("value")
+                        evidence[evidence_key] = value
+                        if type(value) is not type(expected) or value != expected:
+                            raise AssertionError(f"Expected {name}={expected!r}, got {pref!r}")
+                        if pref.get("controlledBy") or pref.get("enforcement") == "ENFORCED":
+                            raise AssertionError("Preference is policy controlled; not a valid default test")
                     start = f"http://127.0.0.1:{server.server_port}/start"
                     page.goto(start, timeout=30_000)
                     with page.expect_navigation(timeout=30_000):

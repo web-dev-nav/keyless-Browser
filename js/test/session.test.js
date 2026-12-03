@@ -56,3 +56,27 @@ test('callback failure closes its context', async () => {
   }), /test failure/);
   assert.equal(page.isClosed(), true);
 });
+
+test('invalid privacy mode rejected before launch', async () => {
+  await assert.rejects(openSession({ privacyMode: 'invalid' }), /Unknown privacy mode/);
+});
+
+test('restricted mode prevents page script execution', async () => {
+  const html = "<p id='status'>blocked</p><script>document.getElementById('status').textContent='executed'</script>";
+  for (const [privacyMode, expected] of [['standard', 'executed'], ['restricted', 'blocked']]) {
+    await withSession({ ...options, privacyMode }, async context => {
+      const page = await context.newPage();
+      await page.setContent(html);
+      assert.equal(await page.locator('#status').textContent(), expected);
+    });
+  }
+});
+
+test('no-webgl disables both WebGL context versions', async () => {
+  await withSession({ ...options, privacyMode: 'no-webgl' }, async context => {
+    const page = await context.newPage();
+    await page.setContent('<canvas id="c"></canvas>');
+    assert.equal(await page.evaluate(() => document.getElementById('c').getContext('webgl') === null), true);
+    assert.equal(await page.evaluate(() => document.createElement('canvas').getContext('webgl2') === null), true);
+  });
+});

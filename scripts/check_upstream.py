@@ -11,6 +11,7 @@ FILES = (
     "chrome/VERSION",
     "chrome/browser/preloading/preloading_prefs.cc",
     "chrome/browser/ui/prefs/prefs_tab_helper.cc",
+    "chrome/browser/profiles/profile.cc",
 )
 
 

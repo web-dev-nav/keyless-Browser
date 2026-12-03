@@ -18,8 +18,9 @@ export async function profileDirectory(name, root = join(homedir(), '.keyless-br
 
 export async function openSession(options = {}) {
   const { profile, profileRoot, headless = true, sandbox = true,
-    viewport = { width: 1280, height: 800 }, locale, timezoneId,
+    viewport = { width: 1280, height: 800 }, locale, timezoneId, privacyMode = 'standard',
     executablePath = process.env.KEYLESS_CHROMIUM_EXECUTABLE || undefined } = options;
+  if (!['standard', 'no-webgl', 'restricted'].includes(privacyMode)) throw new Error('Unknown privacy mode');
   if (!viewport || !Number.isInteger(viewport.width) || viewport.width < 1 || !Number.isInteger(viewport.height) || viewport.height < 1) {
     throw new Error('Viewport must have positive integer dimensions');
   }
@@ -31,6 +32,8 @@ export async function openSession(options = {}) {
     launch.executablePath = path;
   }
   const settings = { viewport, ...(locale === undefined ? {} : { locale }), ...(timezoneId === undefined ? {} : { timezoneId }) };
+  if (privacyMode !== 'standard') launch.args = ['--disable-webgl'];
+  if (privacyMode === 'restricted') Object.assign(settings, { javaScriptEnabled: false, serviceWorkers: 'block', acceptDownloads: false });
   let browser;
   let context;
   try {

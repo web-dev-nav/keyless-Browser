@@ -10,16 +10,18 @@ from urllib.parse import urlsplit
 from playwright.sync_api import Error
 
 from . import __version__, session
+from .browser import PRIVACY_MODES
 
 
 def add_browser_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--executable", type=Path, help="Use an explicitly selected local Chromium executable.")
     parser.add_argument("--no-sandbox", action="store_true", help="Disable Chromium sandbox (unsafe; isolated trusted tests only).")
     parser.add_argument("--headed", action="store_true", help="Show the browser window.")
+    parser.add_argument("--privacy-mode", choices=PRIVACY_MODES, default="standard", help="Restrict WebGL or page scripts; may break sites.")
 
 
 def browser_options(args: argparse.Namespace) -> dict:
-    return {"headless": not args.headed, "sandbox": not args.no_sandbox, "executable_path": args.executable}
+    return {"headless": not args.headed, "sandbox": not args.no_sandbox, "executable_path": args.executable, "privacy_mode": args.privacy_mode}
 
 
 def main(argv: list[str] | None = None) -> int:
