@@ -6,16 +6,23 @@ on:
         description: Disable HTTP referrers by default (compatibility risk)
         type: boolean
         default: false
+      inspect_with_rea:
+        description: Run optional pinned REA ELF notes inspection of our own build
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     # Administrator-provisioned disposable Linux runner, with Chromium build deps
     # and enough disk. Never execute untrusted pull requests on this runner.
     runs-on: [self-hosted, linux, x64, chromium-build]
     timeout-minutes: 720
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Build custom Chromium
         env:
           STRICT: ${{ inputs.strict_referrers }}
@@ -27,14 +34,38 @@ jobs:
           else
             ./scripts/build-linux.sh "$workspace"
           fi
-      - name: Browser SDK smoke test
+      - name: Native acceptance and SDK smoke tests
+        env:
+          STRICT: ${{ inputs.strict_referrers }}
         run: |
-          python3 -m venv "$RUNNER_TEMP/keyless-venv"
-          source "$RUNNER_TEMP/keyless-venv/bin/activate"
+          python3 -m venv "$ENGINE_WORKSPACE/venv"
+          source "$ENGINE_WORKSPACE/venv/bin/activate"
           python -m pip install -e '.[dev]'
           export KEYLESS_CHROMIUM_EXECUTABLE="$ENGINE_WORKSPACE/src/out/Keyless/chrome"
           python -m keyless_browser doctor
           KEYLESS_TEST_EXECUTABLE="$KEYLESS_CHROMIUM_EXECUTABLE" python -m pytest -q
+          mode=()
+          if [[ "$STRICT" == 'true' ]]; then mode+=(--strict-referrers); fi
+          python scripts/verify_native.py "$KEYLESS_CHROMIUM_EXECUTABLE" "${mode[@]}" --output "$ENGINE_WORKSPACE/evidence/native.json"
+          git -C "$ENGINE_WORKSPACE/src" rev-parse HEAD > "$ENGINE_WORKSPACE/evidence/chromium-revision.txt"
+          git -C "$ENGINE_WORKSPACE/depot_tools" rev-parse HEAD > "$ENGINE_WORKSPACE/evidence/depot-tools-revision.txt"
+          cp "$ENGINE_WORKSPACE/src/out/Keyless/args.gn" "$ENGINE_WORKSPACE/evidence/args.gn"
+      - uses: actions/setup-node@v4
+        if: inputs.inspect_with_rea
+        with:
+          node-version: '24.22.1'
+      - name: Optional REA static ELF inspection
+        if: inputs.inspect_with_rea
+        run: |
+          npm install --prefix "$ENGINE_WORKSPACE/rea" --ignore-scripts --no-audit --no-fund --save-exact rea-agents@7.0.0
+          "$ENGINE_WORKSPACE/rea/node_modules/.bin/rea" inspect-elf-notes "$ENGINE_WORKSPACE/src/out/Keyless/chrome" --json > "$ENGINE_WORKSPACE/evidence/rea-native-elf.json"
+          node -e 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' "$ENGINE_WORKSPACE/evidence/rea-native-elf.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: keyless-native-validation
+          path: ${{ env.ENGINE_WORKSPACE }}/evidence/
+          if-no-files-found: error
+          retention-days: 7
       - name: Clean checkout
         if: always()
         run: |

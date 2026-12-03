@@ -26,4 +26,13 @@ Review the JSON evidence yourself. It is a static analysis result, not a browser
 
 The [REA audit workflow](../.github/workflows/rea-audit.yml) runs on GitHub-hosted Linux runners when the audit configuration changes on main, or when manually dispatched. It uses read-only repository permissions and does not persist checkout credentials. The evidence is uploaded as a short-lived workflow artifact; no package or browser binary is published.
 
-The first audit must complete successfully before we claim REA has analyzed the SDK. Native-engine compilation and runtime validation remain separate milestones.
+The first REA SDK audit [completed successfully](https://github.com/web-dev-nav/keyless-Browser/actions/runs/47096172302). The evidence artifact is retained for seven days. This does not certify the SDK or confirm native engine behavior.
+
+## Native build inspection
+
+After independently compiling and passing the native acceptance suite, select
+`inspect_with_rea` in the manual Linux engine workflow to collect static ELF notes
+from our own compiled executable. This is an optional read-only metadata inspection,
+not proprietary code reconstruction or a substitute for runtime testing. It requires
+a disposable authorized runner and the same reviewed pinned REA package.
+Native-engine compilation and runtime validation remain outstanding.

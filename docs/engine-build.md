@@ -8,8 +8,8 @@ automation, emulate another device, circumvent CAPTCHAs, or promise anonymity.
 
 This source distribution contains original patch deltas and a Linux build recipe, not a
 compiled browser. The patches are based on upstream Chromium main source and have
-been tested against synthetic context fixtures only; matching context on the pinned
-release tag, compilation, and native runtime behavior must still be verified. The build
+passed both synthetic patch fixtures and the exact-tag upstream preflight in CI.
+Full compilation and native runtime behavior must still be verified. The build
 fails without applying changes if patch contexts do not match. Do not publish binaries
 or claim engine support until a real build and runtime verification succeed.
 
@@ -64,7 +64,14 @@ Install the Python SDK in a venv (`python -m pip install -e '.[dev]'`), then:
 export KEYLESS_CHROMIUM_EXECUTABLE="$HOME/keyless-engine/src/out/Keyless/chrome"
 keyless-browser doctor
 KEYLESS_TEST_EXECUTABLE="$KEYLESS_CHROMIUM_EXECUTABLE" python -m pytest -q
+python scripts/verify_native.py "$KEYLESS_CHROMIUM_EXECUTABLE" --output native-evidence.json
 ```
+
+Add `--strict-referrers` to the acceptance command for a strict-mode build. The test
+requires the native settings API to report a fresh profile's preload preference as
+Disabled and verifies the same-origin Referer header on a loopback-only site. It fails
+if the expected defaults are not observed. The evidence includes the executable hash
+and version; this is a planned acceptance test, not a completed native runtime test.
 
 Keep the whole `out/Keyless` directory, not just `chrome`. Browser launch is tested
 by `doctor`; it does not prove the native patches are active. For acceptance, open
@@ -78,7 +85,9 @@ sandboxing. Browser and upstream tests must pass before release.
 A manually dispatched workflow is included for an administrator-provisioned,
 dedicated disposable self-hosted runner labeled `chromium-build`. It is not a
 configured hosted build service and has not been run. Do not give untrusted PRs
-access to that runner. No release binaries are produced or uploaded automatically.
+access to that runner. The workflow collects validation evidence, Chromium and depot_tools revisions,
+GN arguments, and (if selected) REA ELF notes for the project-built executable.
+No release binaries are produced or uploaded automatically.
 
 ## Upstream references
 

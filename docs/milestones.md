@@ -7,11 +7,12 @@ are produced and verified. No API or license key is needed for local operation.
 | Milestone | Implementation | Remaining verification |
 | --- | --- | --- |
 | Python SDK and CLI | Implemented | CI for new changes |
-| JavaScript / TypeScript SDK | ESM wrapper and declarations | Cross-platform CI and npm package review |
+| JavaScript / TypeScript SDK | ESM wrapper and declarations | Cross-platform CI and npm package review (test discovery fix committed) |
 | Desktop profile manager | Local Tkinter GUI and listing command | Interactive smoke test on target desktops |
-| Docker | Non-root image and build check | Actual browser runtime with sandbox on target host |
+| Docker | Non-root image and build check | Re-run build check after libatomic dependency fix; actual sandboxed runtime on target host |
 | Native engine privacy defaults | Two independent source patches and exact-tag preflight | Full compilation and native settings/network verification |
-| Linux custom Chromium | Source recipe, manual runner workflow | Provision runner and build |
+| Linux custom Chromium | Source recipe, manual runner, native acceptance and evidence workflow | Provision runner, compile and pass runtime checks |
+| REA developer audit | Pinned optional static SDK audit; first run passed | Optional static native metadata inspection after compilation |
 | Windows / macOS custom Chromium | Manual build instructions below | Compile, validate, sign and package on target OS |
 | SDK distribution | Manual wheel, sdist and npm tarball artifact workflow | Run checks, review dependencies, decide publication |
 | Native binary distribution | Release gates below | Runtime bundle, notices, checksums, security maintenance |
