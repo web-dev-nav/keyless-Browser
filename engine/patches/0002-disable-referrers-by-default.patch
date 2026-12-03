@@ -1,0 +1,10 @@
+diff --git a/chrome/browser/ui/prefs/prefs_tab_helper.cc b/chrome/browser/ui/prefs/prefs_tab_helper.cc
+--- a/chrome/browser/ui/prefs/prefs_tab_helper.cc
++++ b/chrome/browser/ui/prefs/prefs_tab_helper.cc
+@@ -405,5 +405,3 @@
+   registry->RegisterBooleanPref(prefs::kSubresourceFilterHighlightAds, false);
+-  registry->RegisterBooleanPref(
+-      prefs::kEnableReferrers,
+-      !base::FeatureList::IsEnabled(features::kNoReferrers));
++  registry->RegisterBooleanPref(prefs::kEnableReferrers, false);
+   registry->RegisterBooleanPref(prefs::kEnableEncryptedMedia, true);

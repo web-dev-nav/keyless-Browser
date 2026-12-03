@@ -1,0 +1,43 @@
+name: Native engine (experimental, self-hosted)
+on:
+  workflow_dispatch:
+    inputs:
+      strict_referrers:
+        description: Disable HTTP referrers by default (compatibility risk)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  build:
+    # Administrator-provisioned disposable Linux runner, with Chromium build deps
+    # and enough disk. Never execute untrusted pull requests on this runner.
+    runs-on: [self-hosted, linux, x64, chromium-build]
+    timeout-minutes: 720
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build custom Chromium
+        env:
+          STRICT: ${{ inputs.strict_referrers }}
+        run: |
+          workspace="$(mktemp -d "$RUNNER_TEMP/keyless-chromium.XXXXXX")"
+          echo "ENGINE_WORKSPACE=$workspace" >> "$GITHUB_ENV"
+          if [[ "$STRICT" == 'true' ]]; then
+            ./scripts/build-linux.sh "$workspace" --strict-referrers
+          else
+            ./scripts/build-linux.sh "$workspace"
+          fi
+      - name: Browser SDK smoke test
+        run: |
+          python3 -m venv "$RUNNER_TEMP/keyless-venv"
+          source "$RUNNER_TEMP/keyless-venv/bin/activate"
+          python -m pip install -e '.[dev]'
+          export KEYLESS_CHROMIUM_EXECUTABLE="$ENGINE_WORKSPACE/src/out/Keyless/chrome"
+          python -m keyless_browser doctor
+          KEYLESS_TEST_EXECUTABLE="$KEYLESS_CHROMIUM_EXECUTABLE" python -m pytest -q
+      - name: Clean checkout
+        if: always()
+        run: |
+          if [[ -n "${ENGINE_WORKSPACE:-}" && "$ENGINE_WORKSPACE" == "$RUNNER_TEMP/keyless-chromium."* ]]; then
+            rm -rf -- "$ENGINE_WORKSPACE"
+          fi
