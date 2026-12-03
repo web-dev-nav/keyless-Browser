@@ -1,0 +1,34 @@
+name: REA SDK audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/rea-audit.yml'
+      - 'scripts/rea-audit.sh'
+      - 'js/index.js'
+      - 'js/index.d.ts'
+      - 'js/package.json'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - name: Install pinned REA release in a separate directory
+        run: npm install --prefix "$RUNNER_TEMP/keyless-rea" --ignore-scripts --no-audit --no-fund --save-exact rea-agents@7.0.0
+      - name: Analyze public SDK sources
+        run: bash scripts/rea-audit.sh "$RUNNER_TEMP/keyless-rea/node_modules/.bin/rea" "$RUNNER_TEMP/rea-evidence/sdk.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rea-sdk-evidence
+          path: ${{ runner.temp }}/rea-evidence/sdk.json
+          if-no-files-found: error
+          retention-days: 7

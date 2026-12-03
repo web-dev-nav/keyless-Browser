@@ -151,6 +151,10 @@ integration tests will be skipped, not counted as passing.
 - [JavaScript / TypeScript SDK](js/README.md)
 - [Desktop profile manager, Docker, native builds and release gates](docs/milestones.md)
 
+## Optional REA audit
+
+[Developer-only REA analysis](docs/rea-audit.md) uses the open-source REA project to inspect Keyless Browser's own JavaScript SDK. It is not required to install or run the browser.
+
 ## Roadmap
 
 - v0.1: local Python SDK, profiles, diagnostics, CLI, and test suite.

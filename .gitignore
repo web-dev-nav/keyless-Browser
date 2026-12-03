@@ -10,3 +10,5 @@ dist/
 profiles/
 node_modules/
 *.tgz
+
+artifacts/
